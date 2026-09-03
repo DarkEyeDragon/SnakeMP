@@ -2,31 +2,372 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Snek - MP</title>
-    <link rel="stylesheet" type="text/css" href="css/index.css">
-    <script
-            src="https://code.jquery.com/jquery-3.4.1.min.js"
-            integrity="sha256-CSXorXvZcTkaix6Yvo6HppcZGetbYMGWSFlBw8HfCJo="
-            crossorigin="anonymous">
-    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#11151d">
+    <title>Snek — Multiplayer snake</title>
+    <link rel="icon" href="/img/snek.png">
+    <link rel="stylesheet" href="/css/index.css?v=__SNEK_ASSET_REV__">
 </head>
 <body>
-<h1>Snek - The multiplayer snake</h1>
-<div class="small-container">
-    <form method="post" action="/joingame">
-        <label>
-            Join a game using it's url or id
-            <input placeholder="game id" name="gameId">
-        </label>
-        <button class="btn" type="submit"><span>Join game</span></button>
-    </form>
-    <form method="post" action="/generateid">
-        <!--<label>
-            Your lobby name
-            <input placeholder="game id" name="">
-        </label>-->
-        <input class="btn" type="submit" value="Create Game"/>
-    </form>
-</div>
+    <!--
+    THESIS: Snek is a physical arcade cabinet and illustrated arena, not a generic game launcher.
+    OWN-WORLD: Charcoal, cream, leaf, tomato and gold; clipped cabinet edges, chunky illustrated controls, Montserrat Black display type.
+    STORY: See the room, choose the fastest way in, then join or build an arena without leaving the cabinet.
+    FIRST VIEWPORT: Arena artwork owns the left; one tall cabinet owns the right; Quick Join is the first and strongest action.
+    FORM: Reference-led split arcade cabinet, seed snek-arcade-room.
+    FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+    -->
+    <a class="skip-link" href="#play">Skip to game controls</a>
+
+    <header class="site-header">
+        <a class="wordmark" href="/" aria-label="Snek home">
+            <img src="/img/snek.png" alt="" width="48" height="48">
+            <span>Snek</span>
+        </a>
+        <div class="server-state" id="server_state" role="status" aria-live="polite" aria-atomic="true" data-state="loading">
+            <span class="server-beacon" aria-hidden="true"></span>
+            <span class="server-state-label" aria-hidden="true">Checking</span>
+            <span class="server-count" aria-hidden="true"><strong id="status_players">—</strong> <span id="status_players_label">players</span></span>
+            <span class="server-count" aria-hidden="true"><strong id="status_lobbies">—</strong> <span id="status_lobbies_label">lobbies</span></span>
+            <span class="visually-hidden" id="status_summary">Live player and lobby totals are loading.</span>
+        </div>
+    </header>
+
+    <main class="landing">
+        <section class="arena-stage" aria-label="Snek arena preview">
+            <img class="arena-art" src="/img/landing-arena.png" alt="Illustrated multiplayer Snek arena with green, red and gold snakes, apples and supply crates" width="900" height="748">
+        </section>
+
+        <section class="play-console" id="play" aria-label="Lobby controls">
+            <p class="form-error" id="join_error" role="alert" hidden></p>
+
+            <section class="console-view console-menu" id="console_menu" data-console-view="menu">
+                <header class="console-title">
+                    <h1 id="page-title"><span>Outmove</span> the room.</h1>
+                    <p>Fast multiplayer snake. Open a lobby, send the link, and make every turn count.</p>
+                </header>
+                <div class="action-deck">
+                    <form method="post" action="/quickjoin" class="quick-join-form">
+                        <button class="cabinet-action action-quick" type="submit">
+                            <span class="action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 6 9 6-9 6Z"/></svg></span>
+                            <span>Quick join</span>
+                            <svg class="action-arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>
+                        </button>
+                    </form>
+                    <button class="cabinet-action action-code" type="button" data-open-panel="join">
+                        <span class="action-icon action-hash" aria-hidden="true">#</span>
+                        <span>Join with code</span>
+                        <svg class="action-arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>
+                    </button>
+                    <button class="cabinet-action action-create" type="button" data-open-panel="create">
+                        <span class="action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="9" r="2.5"/><path d="M2.5 19c.7-4 2.5-6 5.5-6s4.8 2 5.5 6M13 14c3.8-1.4 7 .4 8 5"/></svg></span>
+                        <span>Create a lobby</span>
+                        <svg class="action-arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>
+                    </button>
+                </div>
+                <div class="cabinet-controls" aria-hidden="true">
+                    <span class="joystick"><i></i></span>
+                    <span class="cabinet-button cabinet-button-green"></span>
+                    <span class="cabinet-button cabinet-button-gold"></span>
+                    <span class="cabinet-button cabinet-button-red"></span>
+                    <span class="speaker"></span>
+                </div>
+            </section>
+
+            <section class="console-view join-panel" id="console_join" data-console-view="join" hidden>
+                <button class="panel-back" type="button" data-open-panel="menu">
+                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>
+                    Back
+                </button>
+                <header class="panel-title">
+                    <h2>Join the <span>arena</span></h2>
+                    <p>Enter a lobby code or paste the invite link.</p>
+                </header>
+                <form method="post" action="/joingame" class="console-form join-form">
+                    <fieldset>
+                        <legend class="visually-hidden">Join an existing lobby</legend>
+                        <div class="field field-code">
+                            <label for="gameId">Lobby code</label>
+                            <div class="code-input-wrap">
+                                <span aria-hidden="true">#</span>
+                                <input id="gameId" name="gameId" type="text" placeholder="84729" maxlength="128" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="next" required>
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label for="joinPassword">Password <span>optional</span></label>
+                            <div class="password-input-wrap">
+                                <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+                                <input id="joinPassword" name="password" type="password" maxlength="64" autocomplete="current-password" placeholder="Enter password" enterkeyhint="go">
+                                <button id="toggle_join_password" type="button" aria-label="Show password" aria-pressed="false">
+                                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/></svg>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="join-snake" aria-hidden="true">
+                            <img src="/img/classic-green-tail.png" alt=""><i></i><i></i><i></i><img src="/img/classic-green-head.png" alt="">
+                        </div>
+                        <button class="join-submit" type="submit">
+                            <span>Join lobby</span>
+                            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+                        </button>
+                    </fieldset>
+                </form>
+                <form method="post" action="/quickjoin" class="find-game-form">
+                    <button type="submit">
+                        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z"/></svg>
+                        <span>Find an open game</span>
+                        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>
+                    </button>
+                </form>
+            </section>
+
+            <section class="console-view create-panel" id="console_create" data-console-view="create" hidden>
+                <button class="panel-back" type="button" data-open-panel="menu">
+                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>
+                    Back
+                </button>
+                <header class="panel-title create-title">
+                    <h2>Build your <span>arena</span></h2>
+                    <p>Pick the rules, share the link, and bring the room.</p>
+                </header>
+                <form method="post" action="/generateid" class="console-form create-form">
+                    <fieldset>
+                        <legend class="visually-hidden">Create a new lobby</legend>
+                        <fieldset class="mode-picker">
+                            <legend>Game mode</legend>
+                            <div class="mode-options">
+                                <label class="mode-option" for="mode_classical">
+                                    <input id="mode_classical" name="mode" type="radio" value="classical" aria-labelledby="mode_classical_label" aria-describedby="mode_classical_description">
+                                    <span class="mode-surface">
+                                        <img class="mode-preview" src="/img/mode-classical.png" alt="" width="420" height="348">
+                                        <span class="mode-heading"><span id="mode_classical_label">Classical</span><span class="radio-mark" aria-hidden="true"></span></span>
+                                        <small id="mode_classical_description">Apples only. Pure grid snake.</small>
+                                    </span>
+                                </label>
+                                <label class="mode-option" for="mode_arcade">
+                                    <input id="mode_arcade" name="mode" type="radio" value="arcade" aria-labelledby="mode_arcade_label" aria-describedby="mode_arcade_description" checked>
+                                    <span class="mode-surface">
+                                        <img class="mode-preview" src="/img/mode-arcade.png" alt="" width="420" height="346">
+                                        <span class="mode-heading"><span id="mode_arcade_label">Arcade</span><span class="radio-mark" aria-hidden="true"></span></span>
+                                        <small id="mode_arcade_description">Boost, drops, bounties and feasts.</small>
+                                    </span>
+                                </label>
+                                <label class="mode-option" for="mode_io">
+                                    <input id="mode_io" name="mode" type="radio" value="snek_io" aria-labelledby="mode_io_label" aria-describedby="mode_io_description">
+                                    <span class="mode-surface">
+                                        <img class="mode-preview" src="/img/mode-io.png" alt="" width="420" height="311">
+                                        <span class="mode-heading"><span id="mode_io_label">IO</span><span class="radio-mark" aria-hidden="true"></span></span>
+                                        <small id="mode_io_description">Huge world, smooth steering, mass and battles.</small>
+                                    </span>
+                                </label>
+                            </div>
+                        </fieldset>
+                        <div class="room-settings">
+                            <div class="field">
+                                <label for="capacity">Players</label>
+                                <select id="capacity" name="capacity" aria-describedby="capacity_help">
+                                    <option value="16" selected>16 players</option>
+                                    <option value="32">32 players</option>
+                                    <option id="capacity_io" value="100" hidden>100 players</option>
+                                </select>
+                                <small class="field-help" id="capacity_help">Maximum players.</small>
+                            </div>
+                            <div class="field">
+                                <label for="walls">Walls</label>
+                                <select id="walls" name="walls" aria-describedby="walls_help">
+                                    <option value="solid" selected>Solid walls</option>
+                                    <option value="wrap">Wraparound</option>
+                                </select>
+                                <small class="field-help" id="walls_help">Wrap crosses edges.</small>
+                            </div>
+                        </div>
+                        <div class="field create-password-field">
+                            <label for="createPassword">Password <span>optional</span></label>
+                            <input id="createPassword" name="password" type="password" maxlength="64" autocomplete="new-password" placeholder="Leave blank for open access" aria-describedby="createPassword_help">
+                            <small class="field-help" id="createPassword_help">Passwordless lobbies appear in Quick Join until full.</small>
+                        </div>
+                        <button class="create-submit" type="submit">
+                            <span>Create lobby</span>
+                            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>
+                        </button>
+                    </fieldset>
+                </form>
+            </section>
+        </section>
+    </main>
+
+    <footer class="site-footer" aria-label="Game highlights">
+        <span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z"/></svg>Easy to learn</span>
+        <span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m13 2-8 12h6l-1 8 9-13h-6Z"/></svg>Fast rounds</span>
+        <span><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c.7-4.6 2.7-7 6-7s5.3 2.4 6 7M14 14c3.8-1.2 6.5.8 7 5"/></svg>Play together</span>
+    </footer>
+
+    <script>
+        (function () {
+            var errors = {
+                'unknown-game': 'That lobby does not exist. Check the code or password, or create a new one.',
+                'no-open-lobby': 'No open Quick Join lobby is available yet. Create a passwordless lobby or try again.'
+            };
+            var error = new URLSearchParams(window.location.search).get('error');
+            var errorElement = document.getElementById('join_error');
+            if (errors[error]) {
+                errorElement.textContent = errors[error];
+                errorElement.hidden = false;
+            }
+
+            var joinForm = document.querySelector('.join-form');
+            var createForm = document.querySelector('.create-form');
+            var gameId = document.getElementById('gameId');
+            var joinPassword = document.getElementById('joinPassword');
+            var createPassword = document.getElementById('createPassword');
+            var joinSubmitting = false;
+            var createSubmitting = false;
+            var capacity = document.getElementById('capacity');
+            var walls = document.getElementById('walls');
+            var capacityHelp = document.getElementById('capacity_help');
+            var wallsHelp = document.getElementById('walls_help');
+            var ioCapacity = document.getElementById('capacity_io');
+            var previousCapacity = '16';
+            var previousWalls = 'solid';
+            var handoffPrefix = 'snek-password-handoff:';
+
+            function setupConsolePanels() {
+                if (!document.getElementById('console_menu')) return;
+                var views = Array.from(document.querySelectorAll('[data-console-view]'));
+                var triggers = Array.from(document.querySelectorAll('[data-open-panel]'));
+                var passwordToggle = document.getElementById('toggle_join_password');
+
+                function openPanel(name) {
+                    views.forEach(function (view) {
+                        view.hidden = view.dataset.consoleView !== name;
+                    });
+                    var target = document.querySelector('[data-console-view="' + name + '"]');
+                    if (!target) return;
+                    var focusTarget = target.querySelector('input, button');
+                    if (focusTarget) focusTarget.focus({ preventScroll: true });
+                }
+
+                triggers.forEach(function (trigger) {
+                    trigger.addEventListener('click', function () {
+                        openPanel(trigger.dataset.openPanel);
+                    });
+                });
+
+                if (passwordToggle) {
+                    passwordToggle.addEventListener('click', function () {
+                        var revealing = joinPassword.type === 'password';
+                        joinPassword.type = revealing ? 'text' : 'password';
+                        passwordToggle.setAttribute('aria-pressed', revealing ? 'true' : 'false');
+                        passwordToggle.setAttribute('aria-label', revealing ? 'Hide password' : 'Show password');
+                        joinPassword.focus({ preventScroll: true });
+                    });
+                }
+
+                if (error === 'unknown-game') openPanel('join');
+            }
+
+            function passwordFits(input) {
+                var valid = new TextEncoder().encode(input.value).length <= 64;
+                input.setCustomValidity(valid ? '' : 'Password must be 64 UTF-8 bytes or fewer.');
+                if (!valid) input.reportValidity();
+                return valid;
+            }
+
+            function rememberPassword(key, value, fallback) {
+                try {
+                    sessionStorage.setItem(key, value);
+                } catch (_) {
+                    // window.name survives this same-tab redirect even when
+                    // storage is disabled. The game page consumes it once.
+                    try { window.name = handoffPrefix + JSON.stringify(fallback); } catch (_) {}
+                }
+            }
+
+            function normalizedLobbyId(value) {
+                var trimmed = value.trim();
+                if (!trimmed) return '';
+                try {
+                    var url = new URL(trimmed);
+                    var match = url.pathname.match(/\/game\/([^/]+)\/?$/);
+                    if (match) return decodeURIComponent(match[1]);
+                    var segments = url.pathname.split('/').filter(Boolean);
+                    return segments.length ? decodeURIComponent(segments[segments.length - 1]) : trimmed;
+                } catch (_) {
+                    var pieces = trimmed.split('/').filter(Boolean);
+                    return pieces.length ? pieces[pieces.length - 1] : trimmed;
+                }
+            }
+
+            gameId.addEventListener('change', function () {
+                var normalized = normalizedLobbyId(gameId.value);
+                if (normalized) gameId.value = normalized;
+            });
+
+            function syncModeSettings() {
+                var io = document.getElementById('mode_io').checked;
+                if (io) {
+                    if (capacity.value !== '100') previousCapacity = capacity.value;
+                    previousWalls = walls.value;
+                    ioCapacity.hidden = false;
+                    capacity.value = '100';
+                    walls.value = 'wrap';
+                    capacity.disabled = true;
+                    walls.disabled = true;
+                    capacityHelp.textContent = 'IO arenas support up to 100 players.';
+                    wallsHelp.textContent = 'The continuous world always wraps.';
+                } else {
+                    ioCapacity.hidden = true;
+                    if (capacity.value === '100') capacity.value = previousCapacity;
+                    walls.value = previousWalls;
+                    capacity.disabled = false;
+                    walls.disabled = false;
+                    capacityHelp.textContent = 'Maximum players.';
+                    wallsHelp.textContent = 'Wrap crosses edges.';
+                }
+            }
+            document.querySelectorAll('input[name="mode"]').forEach(function (input) {
+                input.addEventListener('change', syncModeSettings);
+            });
+            syncModeSettings();
+            setupConsolePanels();
+
+            joinForm.addEventListener('submit', function (event) {
+                if (joinSubmitting) {
+                    event.preventDefault();
+                    return;
+                }
+                var lobbyId = normalizedLobbyId(gameId.value);
+                if (!lobbyId || !passwordFits(joinPassword)) {
+                    event.preventDefault();
+                    return;
+                }
+                gameId.value = lobbyId;
+                rememberPassword('snek:lobby-password:' + lobbyId, joinPassword.value,
+                    { kind: 'lobby', lobby: lobbyId, password: joinPassword.value });
+                joinSubmitting = true;
+                joinForm.querySelector('button[type="submit"]').disabled = true;
+            });
+
+            createForm.addEventListener('submit', function (event) {
+                if (createSubmitting) {
+                    event.preventDefault();
+                    return;
+                }
+                if (!passwordFits(createPassword)) {
+                    event.preventDefault();
+                    return;
+                }
+                // Disabled selects communicate fixed IO settings in the UI;
+                // enable them for native form serialization at submit time.
+                capacity.disabled = false;
+                walls.disabled = false;
+                rememberPassword('snek:create-password', createPassword.value,
+                    { kind: 'create', password: createPassword.value });
+                createSubmitting = true;
+                createForm.querySelector('button[type="submit"]').disabled = true;
+            });
+        })();
+    </script>
+    <script src="/js/status.js?v=__SNEK_ASSET_REV__"></script>
 </body>
 </html>

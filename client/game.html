@@ -2,42 +2,306 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Title</title>
-    <link href="https://fonts.googleapis.com/css?family=Montserrat&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/css/game.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Snek | Game</title>
+    <link rel="icon" href="/img/snek.png">
+    <link rel="stylesheet" href="/css/game.css?v=__SNEK_ASSET_REV__">
+    <link rel="stylesheet" href="/css/chat.css?v=__SNEK_ASSET_REV__">
 </head>
 <body>
-<p id="game_error">
-</p>
+<p id="game_error" role="alert"></p>
 <div class="background_blur" id="game_popup">
-    <div class="popup">
+    <div class="popup" role="dialog" aria-modal="true" aria-labelledby="join_title" aria-describedby="join_context">
         <section class="popup_content">
-            <h1>Choose your username</h1>
-            <input id="username" type="text" required placeholder="Username" min="3" max="24">
-            <button type="submit" class="btn" onclick="joinGame()"><span>Join</span></button>
+            <div class="popup-heading">
+                <h1 id="join_title"><span>Enter the</span><span>Arena</span></h1>
+                <p id="join_context" class="lobby-ready">Lobby <strong id="lobby_ref">12345</strong> is ready.</p>
+            </div>
+            <section class="invite-panel" aria-labelledby="invite_title">
+                <div class="invite-heading">
+                    <h2 id="invite_title">Invite players</h2>
+                    <p>Send this link. If the lobby has a password, share it separately.</p>
+                </div>
+                <label class="sr-only" for="invite_url">Lobby invite link</label>
+                <div class="invite-link-row">
+                    <input id="invite_url" type="url" readonly spellcheck="false" aria-describedby="invite_status">
+                    <div class="invite-actions">
+                        <button id="share_link" class="invite-action" type="button">
+                            <svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="15" cy="4" r="2.25"/><circle cx="5" cy="10" r="2.25"/><circle cx="15" cy="16" r="2.25"/><path d="m7 9 6-4M7 11l6 4"/></svg>
+                            <span>Share</span>
+                        </button>
+                        <button id="copy_link" class="invite-action" type="button">
+                            <svg aria-hidden="true" viewBox="0 0 20 20"><rect x="7" y="7" width="9" height="9" rx="1.5"/><path d="M13 7V5.5A1.5 1.5 0 0 0 11.5 4h-7A1.5 1.5 0 0 0 3 5.5v7A1.5 1.5 0 0 0 4.5 14H7"/></svg>
+                            <span id="copy_link_label">Copy</span>
+                        </button>
+                    </div>
+                </div>
+                <p id="invite_status" class="invite-status" role="status" aria-live="polite"></p>
+            </section>
+            <form id="join_form">
+                <div class="field">
+                    <label for="username">Player name <span>3&ndash;24 · max 4 non-letters</span></label>
+                    <input id="username" name="username" type="text" required placeholder="Choose a name"
+                           autocomplete="nickname" spellcheck="false">
+                </div>
+                <div class="field">
+                    <label for="lobby_password">Password <span>Optional</span></label>
+                    <div class="join-password-wrap">
+                        <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+                        <input id="lobby_password" name="lobby_password" type="password"
+                               placeholder="Leave blank for open lobbies" maxlength="64"
+                               autocomplete="current-password">
+                        <button id="toggle_lobby_password" type="button" aria-label="Show password" aria-pressed="false">
+                            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/></svg>
+                        </button>
+                    </div>
+                </div>
+                <fieldset class="skin-field">
+                    <legend>Choose your Snek <span>Six looks</span></legend>
+                    <div class="skin-picker">
+                        <label class="skin-choice" style="--skin-color:#51cf66" title="Leaf green">
+                            <input type="radio" name="snake_style" value="0" aria-label="Leaf green" checked>
+                            <span class="skin-snake" aria-hidden="true"><i></i><i></i><i></i></span>
+                        </label>
+                        <label class="skin-choice" style="--skin-color:#ff6b6b" title="Berry red">
+                            <input type="radio" name="snake_style" value="1" aria-label="Berry red">
+                            <span class="skin-snake" aria-hidden="true"><i></i><i></i><i></i></span>
+                        </label>
+                        <label class="skin-choice skin-style-sun" style="--skin-color:#fcc419" title="Sun yellow">
+                            <input type="radio" name="snake_style" value="2" aria-label="Sun yellow">
+                            <span class="skin-snake" aria-hidden="true"><i></i><i></i><i></i></span>
+                        </label>
+                        <label class="skin-choice" style="--skin-color:#339af0" title="River blue">
+                            <input type="radio" name="snake_style" value="3" aria-label="River blue">
+                            <span class="skin-snake" aria-hidden="true"><i></i><i></i><i></i></span>
+                        </label>
+                        <label class="skin-choice skin-style-grape" style="--skin-color:#845ef7" title="Grape purple">
+                            <input type="radio" name="snake_style" value="4" aria-label="Grape purple">
+                            <span class="skin-snake" aria-hidden="true"><i></i><i></i><i></i></span>
+                        </label>
+                        <label class="skin-choice skin-style-cow" style="--skin-color:#f6e6c7" title="Cow spots">
+                            <input type="radio" name="snake_style" value="5" aria-label="Cow spots">
+                            <span class="skin-snake" aria-hidden="true"><i></i><i></i><i></i></span>
+                        </label>
+                    </div>
+                </fieldset>
+                <button type="submit" class="btn"><span>Join lobby</span><span aria-hidden="true">&rarr;</span></button>
+                <p id="join_status" class="join-status" role="status" aria-live="polite"></p>
+            </form>
+            <form method="post" action="/quickjoin" class="popup-quick-form">
+                <button type="submit">
+                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z"/></svg>
+                    <span>Find an open game</span>
+                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+                </button>
+            </form>
+            <p class="popup-footnote"><strong>Grid:</strong> WASD or arrows &middot; <strong>IO:</strong> point or touch &middot; Space or Boost surges</p>
         </section>
     </div>
 </div>
-<canvas id="canvas" style="background-color: antiquewhite" width="1920" height="960">
+<canvas id="canvas" aria-label="Snake game board" width="2048" height="1152">
 </canvas>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/2.2.0/socket.io.js"></script>
-<script src="/js/userInput.js" type="module"></script>
-<script src="/js/rendering.js" type="module"></script>
+<div id="nameplates" aria-hidden="true"></div>
+<aside id="hud" aria-label="Game status"></aside>
+<button id="io_boost" class="io-boost" type="button" aria-label="Hold to boost" aria-pressed="false" hidden>
+    <span>Boost</span><small>Hold</small>
+</button>
+<section id="game_chat" class="game-chat" aria-label="Lobby chat" hidden>
+    <div id="chat_history" class="chat-history" role="log" aria-live="polite"
+         aria-relevant="additions" aria-label="Chat history"></div>
+    <form id="chat_form" class="chat-form" autocomplete="off">
+        <label class="sr-only" for="chat_input">Message the lobby</label>
+        <input id="chat_input" name="message" type="text" inputmode="text"
+               enterkeyhint="send" autocomplete="off" autocapitalize="sentences"
+               spellcheck="true" aria-describedby="chat_limit"
+               placeholder="Message the lobby">
+        <button id="chat_send" class="chat-send" type="submit">Send</button>
+        <span id="chat_limit" class="sr-only">Up to 96 characters and 160 UTF-8 bytes.</span>
+        <span id="chat_status" class="sr-only" role="status" aria-live="polite"></span>
+    </form>
+    <button id="chat_open" class="chat-open" type="button" aria-label="Open chat"
+            aria-expanded="false" title="Open chat (Enter or T)">Chat</button>
+</section>
+<script src="/js/share.js?v=__SNEK_ASSET_REV__"></script>
+<script src="/js/transport.js?v=__SNEK_ASSET_REV__"></script>
+<script src="/js/chat.js?v=__SNEK_ASSET_REV__"></script>
+<script src="/js/rendering.js?v=__SNEK_ASSET_REV__" type="module"></script>
 <script>
-    const socket = io();
+    // This page always belongs to the lobby in its URL: /game/<id>.
+    const LOBBY_ID = decodeURIComponent(location.pathname.split('/').filter(Boolean).pop() || '') || '12345';
+    document.getElementById('lobby_ref').textContent = LOBBY_ID;
     //Set last used username if present
     let domUsername = document.getElementById('username');
-    const cached_username =  localStorage.getItem("snake_username");
-    if(cached_username !== undefined){
-        domUsername.value = cached_username;
+    const domPassword = document.getElementById('lobby_password');
+    const joinForm = document.getElementById('join_form');
+    const joinButton = joinForm.querySelector('button[type="submit"]');
+    const joinStatus = document.getElementById('join_status');
+    const passwordToggle = document.getElementById('toggle_lobby_password');
+    let savedUsername = null;
+    let savedPassword = '';
+    let savedStyle = null;
+    let hasJoined = false;
+    let joinPending = false;
+    let joinTimeout = 0;
+    const JOIN_TIMEOUT_MS = 5000;
+    if (domPassword != null && passwordToggle != null) {
+        passwordToggle.addEventListener('click', () => {
+            const showing = domPassword.type === 'text';
+            domPassword.type = showing ? 'password' : 'text';
+            passwordToggle.setAttribute('aria-pressed', showing ? 'false' : 'true');
+            passwordToggle.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+            domPassword.focus();
+        });
+    }
+    const styleInputs = typeof document.querySelectorAll === 'function'
+        ? Array.from(document.querySelectorAll('input[name="snake_style"]'))
+        : [];
+    if (styleInputs.length > 0) {
+        let initialStyle = null;
+        try {
+            const storedValue = localStorage.getItem('snek:snake-style');
+            const stored = Number(storedValue);
+            if (storedValue !== null && Number.isInteger(stored) && stored >= 0 && stored < styleInputs.length) initialStyle = stored;
+        } catch (e) { /* storage unavailable; choose a fresh style below */ }
+        if (initialStyle === null) initialStyle = Math.floor(Math.random() * styleInputs.length);
+        for (const input of styleInputs) {
+            input.checked = Number(input.value) === initialStyle;
+            input.addEventListener('change', () => {
+                if (!input.checked) return;
+                try { localStorage.setItem('snek:snake-style', input.value); } catch (e) { /* optional preference */ }
+            });
+        }
+    }
+    try {
+        savedUsername = localStorage.getItem("snake_username");
+        if (savedUsername !== null) {
+            domUsername.value = savedUsername;
+        }
+    } catch (e) { /* storage unavailable; keep default */ }
+    let passwordLoaded = false;
+    try {
+        const lobbyPasswordKey = `snek:lobby-password:${LOBBY_ID}`;
+        const lobbyPassword = sessionStorage.getItem(lobbyPasswordKey);
+        if (lobbyPassword !== null) {
+            savedPassword = lobbyPassword;
+            passwordLoaded = true;
+        } else {
+            const createdPassword = sessionStorage.getItem('snek:create-password');
+            if (createdPassword !== null) {
+                sessionStorage.removeItem('snek:create-password');
+                sessionStorage.setItem(lobbyPasswordKey, createdPassword);
+                savedPassword = createdPassword;
+                passwordLoaded = true;
+            }
+        }
+    } catch (e) { /* storage unavailable; leave the password empty */ }
+    if (!passwordLoaded && window.name.startsWith('snek-password-handoff:')) {
+        try {
+            const handoff = JSON.parse(window.name.slice('snek-password-handoff:'.length));
+            window.name = '';
+            if (handoff && typeof handoff.password === 'string' &&
+                (handoff.kind === 'create' || (handoff.kind === 'lobby' && handoff.lobby === LOBBY_ID))) {
+                savedPassword = handoff.password;
+            }
+        } catch (e) { window.name = ''; }
+    }
+    if (domPassword !== null) domPassword.value = savedPassword;
+    domUsername.focus();
+
+    function setJoinPending(pending, message = '') {
+        joinPending = pending;
+        joinButton.disabled = pending;
+        joinForm.setAttribute('aria-busy', pending ? 'true' : 'false');
+        if (joinStatus !== null) joinStatus.textContent = message;
+        if (!pending && joinTimeout) {
+            clearTimeout(joinTimeout);
+            joinTimeout = 0;
+        }
     }
 
-    let joinGame = () => {
-        const username =  domUsername.value;
-        socket.emit('clientReady', username);
-        localStorage.setItem("snake_username", username);
-        return false;
-    };
+    function armJoinTimeout() {
+        if (joinTimeout) clearTimeout(joinTimeout);
+        joinTimeout = setTimeout(() => {
+            joinTimeout = 0;
+            if (!joinPending) return;
+            setJoinPending(false, 'The connection stalled. Reconnecting now…');
+            socket.reconnect?.();
+        }, JOIN_TIMEOUT_MS);
+    }
+
+    function selectedStyle() {
+        const input = styleInputs.find((candidate) => candidate.checked);
+        if (input === undefined) return null;
+        const value = Number(input.value);
+        return Number.isInteger(value) && value >= 0 && value < 6 ? value : null;
+    }
+
+    function emitJoin(username, password, style) {
+        if (style === null) socket.emit('clientReady', username, LOBBY_ID, password);
+        else socket.emit('clientReady', username, LOBBY_ID, password, style);
+    }
+
+    joinForm.addEventListener('submit', (event) => {
+        event.preventDefault(); // Stay on the page; the form must not reload it.
+        if (joinPending) return;
+        const username = domUsername.value.trim();
+        const password = domPassword?.value || '';
+        const usernameLength = Array.from(username).length;
+        const usernameBytes = new TextEncoder().encode(username).length;
+        const usernameNonLetters = Array.from(username).filter((character) => !/^\p{L}$/u.test(character)).length;
+        const usernameValid = usernameLength >= 3 && usernameLength <= 24 &&
+            usernameBytes <= 255 && usernameNonLetters <= 4;
+        const passwordValid = new TextEncoder().encode(password).length <= 64;
+        domUsername.setCustomValidity(usernameValid ? '' :
+            'Use 3 to 24 characters, with no more than 4 digits, spaces, symbols, or emoji.');
+        if (domPassword !== null) {
+            domPassword.setCustomValidity(passwordValid ? '' : 'Password must be 64 UTF-8 bytes or fewer.');
+        }
+        if (!usernameValid) {
+            domUsername.reportValidity();
+            return;
+        }
+        if (!passwordValid) {
+            domPassword?.reportValidity();
+            return;
+        }
+        savedUsername = username;
+        savedPassword = password;
+        savedStyle = selectedStyle();
+        hasJoined = true;
+        setJoinPending(true, 'Joining lobby…');
+        armJoinTimeout();
+        emitJoin(username, password, savedStyle);
+        try {
+            localStorage.setItem("snake_username", username);
+            if (savedStyle !== null) localStorage.setItem('snek:snake-style', String(savedStyle));
+        } catch (e) { /* storage unavailable */ }
+        try {
+            sessionStorage.setItem(`snek:lobby-password:${LOBBY_ID}`, password);
+        } catch (e) { /* storage unavailable; reconnect still uses memory */ }
+    });
+
+    // After a reconnect the server sees a brand new socket, so rejoin
+    // automatically with the last used username.
+    socket.on('connect', () => {
+        if (hasJoined && savedUsername !== null) {
+            setJoinPending(true, 'Reconnecting…');
+            armJoinTimeout();
+            emitJoin(savedUsername, savedPassword, savedStyle);
+        }
+    });
+    socket.on('init', () => setJoinPending(false));
+    socket.on('game_error', () => {
+        setJoinPending(false);
+        // A container refresh clears in-memory lobbies while an already-open
+        // tab can still show its old join dialog. Confirm the route after an
+        // error and recover to the landing page only when that lobby is gone;
+        // an existing passworded lobby must remain available for a retry.
+        if (typeof fetch !== 'function') return;
+        fetch(location.pathname, { method: 'HEAD', cache: 'no-store' }).then((response) => {
+            if (response.redirected) window.location.replace('/?error=unknown-game');
+        }).catch(() => { /* reconnect handling remains authoritative */ });
+    });
 
 </script>
 </body>
